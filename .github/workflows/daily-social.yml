@@ -1,0 +1,49 @@
+name: Daily Global Web-to-Social Factory
+
+on:
+  schedule:
+    # 05:30 UTC = 08:30 TR every morning (before 10:00 Story, 14:00 Post, 19:00 Reels)
+    - cron: "30 5 * * *"
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "Optional weekday override (monday..sunday, leave blank for today)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  generate-and-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install FFmpeg, Pillow & fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg python3-pil fonts-dejavu-core fonts-liberation
+
+      - name: Install Playwright & Chromium
+        run: |
+          npm install --no-fund --no-audit
+          npx playwright-core install chromium --with-deps
+
+      - name: Record live waytoast.com & upload daily pack to Cloudflare MEDIA_KV
+        env:
+          ADMIN_API_TOKEN: ${{ secrets.ADMIN_API_TOKEN }}
+          WORKER_PUBLIC_URL: https://waytoast-agents.snnnrgz.workers.dev
+        run: |
+          DAY_ARG=""
+          if [ -n "${{ github.event.inputs.day }}" ]; then
+            DAY_ARG="--day=${{ github.event.inputs.day }}"
+          fi
+          node scripts/generate-daily-social.mjs $DAY_ARG --upload
