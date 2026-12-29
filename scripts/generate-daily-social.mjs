@@ -236,7 +236,7 @@ async function main() {
   ]);
 
   console.log(`[2/3] Rendering Ken Burns 1080x1920 Reels (12s MP4) + Story (9s MP4) via FFmpeg...`);
-  // Reels: 12s smooth Ken Burns zoom-in on HD resort photo + 3D typography overlay + animated progress bar
+  // Reels: 12s cinema-smooth zero-jitter Ken Burns (3x supersampled input eliminates zoompan integer pixel-stepping!)
   runCmd("ffmpeg", [
     "-y",
     "-loop", "1",
@@ -247,7 +247,7 @@ async function main() {
     "-t", "12",
     "-i", "aevalsrc='0.04*sin(2*PI*220*t)*exp(-mod(t,2.0)*0.9)+0.03*sin(2*PI*330*t)*exp(-mod(t+0.5,2.0)*0.9)+0.025*sin(2*PI*440*t)*exp(-mod(t+1.0,2.0)*1.1)':s=44100:c=stereo",
     "-filter_complex",
-    "[0:v]zoompan=z='min(zoom+0.00045,1.15)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=360:s=1080x1920:fps=30[bg];[bg][1:v]overlay=0:0:shortest=1,drawbox=x=0:y=1910:w='iw*t/12.0':h=10:color=#29B6A5@0.95:t=fill[outv]",
+    "[0:v]scale=3240:5760:flags=bicubic,zoompan=z='1+0.10*on/360':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=360:s=1080x1920:fps=30,format=yuv420p[bg];[bg][1:v]overlay=0:0:shortest=1,drawbox=x=0:y=1910:w='iw*t/12.0':h=10:color=#29B6A5@0.95:t=fill[outv]",
     "-map", "[outv]",
     "-map", "2:a",
     "-t", "12",
@@ -255,7 +255,7 @@ async function main() {
     "-profile:v", "high",
     "-level", "4.0",
     "-pix_fmt", "yuv420p",
-    "-crf", "20",
+    "-crf", "19",
     "-preset", "medium",
     "-c:a", "aac",
     "-b:a", "128k",
@@ -263,7 +263,7 @@ async function main() {
     outReel,
   ]);
 
-  // Story: 9s smooth Ken Burns zoom-in + Story 3D overlay (bottom sticker-safe)
+  // Story: 9s cinema-smooth zero-jitter Ken Burns + Story 3D overlay (bottom sticker-safe)
   runCmd("ffmpeg", [
     "-y",
     "-loop", "1",
@@ -274,7 +274,7 @@ async function main() {
     "-t", "9",
     "-i", "aevalsrc='0.04*sin(2*PI*220*t)*exp(-mod(t,2.0)*0.9)+0.03*sin(2*PI*330*t)*exp(-mod(t+0.5,2.0)*0.9)':s=44100:c=stereo",
     "-filter_complex",
-    "[0:v]zoompan=z='min(zoom+0.0005,1.13)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=270:s=1080x1920:fps=30[bg];[bg][1:v]overlay=0:0:shortest=1[outv]",
+    "[0:v]scale=3240:5760:flags=bicubic,zoompan=z='1+0.09*on/270':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=270:s=1080x1920:fps=30,format=yuv420p[bg];[bg][1:v]overlay=0:0:shortest=1[outv]",
     "-map", "[outv]",
     "-map", "2:a",
     "-t", "9",
@@ -282,7 +282,7 @@ async function main() {
     "-profile:v", "high",
     "-level", "4.0",
     "-pix_fmt", "yuv420p",
-    "-crf", "21",
+    "-crf", "20",
     "-preset", "medium",
     "-c:a", "aac",
     "-b:a", "128k",
